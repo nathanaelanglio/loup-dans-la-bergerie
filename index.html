@@ -86,6 +86,35 @@
                       l'ouverture de #ecran-mrwhite
  son-victoire-civils  ouverture de #ecran-fin.victoire-civils
  son-victoire-intrus  ouverture de #ecran-fin.victoire-intrus (et Mr. White qui trouve)
+
+ ---------------------------------------------------------------------------------
+ MODE « UN SEUL TÉLÉPHONE » (Léa, 26/11/2026) : une option, jamais le défaut
+ ---------------------------------------------------------------------------------
+ L'accueil s'ouvre TOUJOURS sur « Plusieurs téléphones » (aucune mémorisation du choix).
+ body.un-telephone           posée quand on choisit « Un seul téléphone » à l'accueil,
+                             retirée quand on revient à « Plusieurs » ou qu'on quitte.
+   .multi-seulement          masqué en mode un seul téléphone
+   .local-seulement          masqué en mode plusieurs téléphones
+ Parcours : accueil → U1 #ecran-local-joueurs → [U2 #ecran-local-passe → U3 #ecran-local-mot]
+            × chaque joueur → U4 #ecran-local-indices → U6 #ecran-local-vote
+            → #ecran-elimination (existant) → (Mr. White : U2 puis #ecran-mrwhite.est-devineur)
+            → U4 tour suivant … → #ecran-fin (existant).
+            U5 #ecran-local-revoir : depuis U4, un joueur revoit son mot (U2 → U3 → U4).
+ Classes d'état du mode :
+ #ecran-local-joueurs .ligne-saisie.vide   prénom vide (le moteur refuse de distribuer)
+ #btn-distribuer[disabled] + #raison-distribuer   moins de 3 prénoms ou prénom en double
+ #btn-ajouter-joueur[disabled]             12 joueurs atteints
+ #ecran-local-passe.contexte-mot | .contexte-revoir | .contexte-mrwhite   texte de consigne
+ #carte-mot-local.retournee | .sans-mot    comme #carte-mot (même carte pour tous les rôles)
+ #btn-mot-retenu[disabled]                 tant que la carte n'a jamais été retournée
+ #ecran-local-indices.dernier-parleur      bouton « Tout le monde a parlé : voter »
+ #ecran-local-vote .choix-vote.selectionne + #btn-eliminer[disabled] sans sélection
+ ⛔ SECRET sur un seul appareil : le mot n'existe que pendant l'appui sur la carte (U3).
+ En quittant U3, retirer .retournee AVANT de changer d'écran, et écrire le mot du
+ joueur suivant seulement à l'ouverture de SON écran U3, jamais sur U2.
+ Sons en mode un seul téléphone : tous les sons collectifs jouent sur cet appareil
+ (pas de règle d'hôte) ; son-revelation-mot à chaque premier appui de chaque joueur ;
+ son-ton-tour à chaque changement de parleur sur U4 ; son-vote-depose : jamais.
 =====================================================================================
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -283,7 +312,7 @@ body::before{
   background:var(--carte);color:var(--encre);font:700 1.125rem/1 var(--police);
   box-shadow:inset 0 3px 0 rgba(34,23,47,.12),0 4px 0 var(--carte-levre);
 }
-.saisie::placeholder{color:#7D6F8E;font-weight:600}
+.saisie::placeholder{color:#6E6180;font-weight:600} /* 5,2:1 sur la carte (l'ancien #7D6F8E faisait 4,25) : « Joueur 6 » porte une information */
 .saisie:focus{outline:none;border-color:var(--action)}
 .saisie-code{
   min-height:84px;text-align:center;text-transform:uppercase;
@@ -606,6 +635,74 @@ body > #bandeau-connexion{
 body > #bandeau-connexion.visible{pointer-events:auto}
 #bandeau-connexion svg{width:20px;height:20px;flex:none}
 
+/* ---------- Mode « un seul téléphone » ---------- */
+body:not(.un-telephone) .local-seulement{display:none!important}
+body.un-telephone .multi-seulement{display:none!important}
+/* Accueil : deux grandes pièces, le choix se lit d'un coup d'œil, l'icône doublée du mot */
+.choix-mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:20px;background:var(--panneau-levre)}
+.choix-mode label{position:relative;min-width:0}
+.choix-mode input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.choix-mode span{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:6px 8px;border-radius:15px;text-align:left;font:700 .9375rem/1.15 var(--police);color:var(--texte-doux)}
+.choix-mode svg{width:24px;height:24px;flex:none}
+.choix-mode input:checked + span{background:var(--carte);color:var(--encre);box-shadow:0 3px 0 var(--carte-levre)}
+.choix-mode input:focus-visible + span{outline:3px solid var(--focus);outline-offset:2px}
+/* Le choix ajoute 76 px à l'accueil : la photo cède la place, pour que tout tienne sans défiler à 375 × 812 */
+@media (max-height:860px){#ecran-accueil .cadre-photo{width:min(100%,290px)}}
+/* Saisie des prénoms */
+.liste-saisie{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ligne-saisie{display:flex;align-items:center;gap:10px;min-width:0}
+.ligne-saisie .saisie{flex:1;min-width:0;min-height:50px;padding:0 14px;font-size:1.0625rem}
+.ligne-saisie.vide .pastille{filter:grayscale(1);opacity:.5}
+.btn-retirer{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--texte-doux);display:grid;place-items:center}
+.btn-retirer svg{width:18px;height:18px}
+.btn-retirer:active{background:var(--panneau-clair)}
+.btn-ajouter{margin-top:4px;min-height:50px;font-size:1rem;background:transparent;color:var(--texte);border:2px dashed var(--filet);box-shadow:none}
+.raison{margin:0;text-align:center;font-size:.9375rem;font-weight:700;color:var(--alerte)}
+/* Passe le téléphone : aucun mot, aucun rôle, rien qu'un prénom */
+#ecran-local-passe{text-align:center}
+.passe{flex:1;display:grid;align-content:center;justify-items:center;gap:14px}
+.passe .vers{margin:0;font:800 1.25rem/1.2 var(--police-titre);color:var(--texte-doux)}
+.prenom-geant{margin:0;max-width:100%;font:800 clamp(2.5rem,13vw,3.5rem)/1 var(--police-titre);letter-spacing:-.03em;overflow-wrap:anywhere}
+.consigne-secret{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border-radius:var(--rayon-m);background:var(--panneau);border:2px dashed var(--filet);text-align:left}
+.consigne-secret svg{width:30px;height:30px;flex:none;color:var(--action)}
+.consigne-secret p{margin:0;color:var(--texte-doux)}
+.consigne-secret strong{display:block;color:var(--texte);font:800 1.0625rem/1.2 var(--police-titre)}
+#ecran-local-passe .c-revoir,#ecran-local-passe .c-mrwhite{display:none}
+#ecran-local-passe.contexte-revoir .c-revoir,#ecran-local-passe.contexte-mrwhite .c-mrwhite{display:inline}
+#ecran-local-passe.contexte-revoir .c-mot,#ecran-local-passe.contexte-mrwhite .c-mot{display:none}
+/* Tour d'indices et vote, téléphone posé au milieu */
+#ecran-local-indices .t-voter{display:none}
+#ecran-local-indices.dernier-parleur .t-voter{display:inline}
+#ecran-local-indices.dernier-parleur .t-suivant{display:none}
+.etapes-vote{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.etapes-vote li{display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:16px;background:var(--panneau)}
+.etapes-vote .n{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--action);color:var(--encre);font:800 .9375rem/1 var(--police-titre)}
+.note-egalite{margin:0;font-size:.875rem;color:var(--texte-doux);text-align:center}
+/* Pire cas mesuré à 375 × 812 avec 12 joueurs (26/11) : l'ordre passe sur 3 rangées (U4 à 859 px),
+   la grille de vote en 2 colonnes montait à 1 202 px. Projecteur resserré, grilles en 3 colonnes,
+   prénoms à la ligne plutôt que tronqués (deux « Él… » ne se distinguent plus). */
+#ecran-local-indices .projecteur{padding:16px 16px 14px;gap:8px}
+#ecran-local-indices .projecteur .halo{top:6px}
+#ecran-local-indices .geste{padding:10px 14px}
+#ecran-local-vote .grille-vote,#ecran-local-revoir .grille-vote{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#ecran-local-vote .choix-vote,#ecran-local-revoir .choix-vote{padding:10px 4px 10px;gap:6px}
+#ecran-local-vote .choix-vote .pastille,#ecran-local-revoir .choix-vote .pastille{--t:44px}
+#ecran-local-vote .choix-vote .nom,#ecran-local-revoir .choix-vote .nom{font-size:.9375rem;white-space:normal;overflow-wrap:anywhere;text-align:center}
+#ecran-local-vote .choix-vote .marque{top:4px;right:4px;width:24px;height:24px}
+#ecran-local-vote .etapes-vote li{padding:8px 12px}
+#ecran-local-vote{gap:14px}
+/* Arrêter une partie locale (26/11) : un lien discret, puis une confirmation dessinée dans l'écran
+   (confirm() ne s'affiche pas). .ecran.arret-demande montre la confirmation et masque .masque-si-arret. */
+.confirmer-arret{display:none;gap:12px;padding:14px 16px;border-radius:var(--rayon-m);background:var(--panneau);border:2px solid var(--alerte)}
+.ecran.arret-demande .confirmer-arret{display:grid}
+.ecran.arret-demande .masque-si-arret{display:none}
+.confirmer-arret p{margin:0;color:var(--texte-doux)}
+.confirmer-arret strong{display:block;color:var(--texte);font:800 1.125rem/1.2 var(--police-titre)}
+.deux-boutons{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.passe .vers{text-wrap:balance}
+.titre-mode{display:inline-flex;align-items:center;gap:6px}
+.titre-mode svg{width:20px;height:20px;color:var(--action)}
+
 /* ---------- Animations ---------- */
 @keyframes a-apparait{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes a-entree-joueur{0%{opacity:0;transform:translateX(-24px) scale(.9)}100%{opacity:1;transform:none}}
@@ -654,6 +751,9 @@ body > #bandeau-connexion.visible{pointer-events:auto}
     <symbol id="i-cadenas" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></g></symbol>
     <symbol id="i-wifi" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/><path d="M3 3l18 18"/></g></symbol>
     <symbol id="i-recharge" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></g></symbol>
+    <symbol id="i-tel" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></g></symbol>
+    <symbol id="i-tels" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="8" height="15" rx="2"/><rect x="13.5" y="3" width="8" height="15" rx="2"/><path d="M5.8 17h1.4M16.8 15h1.4"/></g></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></symbol>
     <symbol id="i-regles" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M5 4h10l4 4v12H5z"/><path d="M9 11h6M9 15h6"/></g></symbol>
   </defs>
 </svg>
@@ -671,10 +771,16 @@ body > #bandeau-connexion.visible{pointer-events:auto}
     <p class="accroche">Un mot biblique pour tout le monde… presque. Démasquez l'intrus avant qu'il ne vous démasque.</p>
   </div>
   <div class="bas">
-    <button class="btn btn-action" id="btn-creer" type="button">Créer une partie</button>
-    <button class="btn btn-carte" id="btn-rejoindre" type="button">Rejoindre</button>
+    <div class="choix-mode" id="choix-mode" role="radiogroup" aria-label="Comment jouez-vous ?">
+      <label><input type="radio" name="mode-jeu" value="plusieurs" id="mode-plusieurs" checked><span><svg aria-hidden="true"><use href="#i-tels"/></svg>Plusieurs téléphones</span></label>
+      <label><input type="radio" name="mode-jeu" value="un" id="mode-un"><span><svg aria-hidden="true"><use href="#i-tel"/></svg>Un seul téléphone</span></label>
+    </div>
+    <button class="btn btn-action multi-seulement" id="btn-creer" type="button">Créer une partie</button>
+    <button class="btn btn-carte multi-seulement" id="btn-rejoindre" type="button">Rejoindre</button>
+    <button class="btn btn-action local-seulement" id="btn-local-commencer" type="button">Commencer une partie</button>
     <button class="btn btn-lien" id="btn-regles" type="button">Règles du jeu</button>
-    <p class="mention-bas">Entre amis, chacun sur son téléphone · de 3 à 12 joueurs</p>
+    <p class="mention-bas multi-seulement">Entre amis, chacun sur son téléphone · de 3 à 12 joueurs</p>
+    <p class="mention-bas local-seulement">Un téléphone qui passe de main en main · de 3 à 12 joueurs</p>
   </div>
 </section>
 
@@ -876,7 +982,7 @@ body > #bandeau-connexion.visible{pointer-events:auto}
   <div class="annonce" aria-live="polite">
     <span class="pastille moyenne" style="--j:var(--j4)" data-role="pastille-elimine">G</span>
     <p class="qui" id="titre-elimination"><span id="joueur-elimine" data-role="nom-elimine">Gabriel</span> est éliminé</p>
-    <span class="score-votes" id="score-elimine">3 votes contre lui</span>
+    <span class="score-votes multi-seulement" id="score-elimine">3 votes contre lui</span>
   </div>
   <div class="scene-role">
     <div class="carte-role role-mrwhite" id="role-revele" data-role="role">
@@ -998,6 +1104,7 @@ body > #bandeau-connexion.visible{pointer-events:auto}
       <p><strong>En attente de l'hôte</strong><span data-role="texte-note-hote">Gabriel peut relancer une partie.</span></p>
     </div>
     <button class="btn btn-action" id="btn-rejouer" type="button"><svg><use href="#i-recharge"/></svg> Rejouer</button>
+    <button class="btn btn-second local-seulement" id="btn-changer-joueurs" type="button">Changer les joueurs</button>
     <button class="btn btn-second" id="btn-quitter" type="button">Quitter</button>
   </div>
 </section>
@@ -1020,7 +1127,8 @@ body > #bandeau-connexion.visible{pointer-events:auto}
   <div class="regle plateau">
     <h3><span class="n">2</span>Un tour</h3>
     <div class="cycle"><span>Indice à l'oral</span><b>›</b><span>Vote</span><b>›</b><span>Élimination</span></div>
-    <p>Chacun donne un indice, dans l'ordre affiché. Puis tout le monde vote sur son téléphone : le plus voté est éliminé et son rôle est révélé.</p>
+    <p class="multi-seulement">Chacun donne un indice, dans l'ordre affiché. Puis tout le monde vote sur son téléphone : le plus voté est éliminé et son rôle est révélé.</p>
+    <p class="local-seulement">Chacun donne un indice, dans l'ordre affiché. Puis la table vote à voix haute : on désigne le plus voté sur le téléphone, il est éliminé et son rôle est révélé.</p>
   </div>
   <div class="regle plateau">
     <h3><span class="n">3</span>Qui gagne ?</h3>
@@ -1059,6 +1167,212 @@ body > #bandeau-connexion.visible{pointer-events:auto}
     <h2>Connexion perdue</h2>
     <p>Vérifiez le Wi-Fi ou les données mobiles. Nous essayons de vous reconnecter.</p>
     <button class="btn btn-action" id="btn-reessayer" type="button">Réessayer</button>
+  </div>
+</section>
+
+<!-- ============================================================ U1. QUI JOUE ? -->
+<section class="ecran" id="ecran-local-joueurs" aria-labelledby="titre-local-joueurs">
+  <div class="barre">
+    <button class="btn-rond" id="btn-local-retour" type="button" aria-label="Retour à l'accueil"><svg><use href="#i-retour"/></svg></button>
+    <span class="titre-barre titre-mode"><svg aria-hidden="true"><use href="#i-tel"/></svg> Un seul téléphone</span>
+  </div>
+  <div>
+    <h2 class="h-ecran" id="titre-local-joueurs">Qui joue ?</h2>
+    <p class="sous">Écrivez le prénom de chacun. Le téléphone passera de main en main, dans cet ordre.</p>
+  </div>
+  <div class="plateau">
+    <div class="tete-liste"><h2>Joueurs</h2><span class="compte" id="local-nb-joueurs">6 joueurs sur 12</span></div>
+    <ul class="liste-saisie" id="local-liste-joueurs">
+      <li class="ligne-saisie" data-role="ligne-joueur"><span class="pastille petite" style="--j:var(--j1)">S</span><input class="saisie" type="text" maxlength="16" autocomplete="off" aria-label="Prénom du joueur 1" placeholder="Joueur 1" value="Sarah"><button class="btn-retirer" type="button" aria-label="Retirer Sarah"><svg><use href="#i-fermer"/></svg></button></li>
+      <li class="ligne-saisie" data-role="ligne-joueur"><span class="pastille petite" style="--j:var(--j4)">G</span><input class="saisie" type="text" maxlength="16" autocomplete="off" aria-label="Prénom du joueur 2" placeholder="Joueur 2" value="Gabriel"><button class="btn-retirer" type="button" aria-label="Retirer Gabriel"><svg><use href="#i-fermer"/></svg></button></li>
+      <li class="ligne-saisie" data-role="ligne-joueur"><span class="pastille petite" style="--j:var(--j6)">M</span><input class="saisie" type="text" maxlength="16" autocomplete="off" aria-label="Prénom du joueur 3" placeholder="Joueur 3" value="Maëlle"><button class="btn-retirer" type="button" aria-label="Retirer Maëlle"><svg><use href="#i-fermer"/></svg></button></li>
+      <li class="ligne-saisie" data-role="ligne-joueur"><span class="pastille petite" style="--j:var(--j3)">N</span><input class="saisie" type="text" maxlength="16" autocomplete="off" aria-label="Prénom du joueur 4" placeholder="Joueur 4" value="Noah"><button class="btn-retirer" type="button" aria-label="Retirer Noah"><svg><use href="#i-fermer"/></svg></button></li>
+      <li class="ligne-saisie" data-role="ligne-joueur"><span class="pastille petite" style="--j:var(--j5)">I</span><input class="saisie" type="text" maxlength="16" autocomplete="off" aria-label="Prénom du joueur 5" placeholder="Joueur 5" value="Inès"><button class="btn-retirer" type="button" aria-label="Retirer Inès"><svg><use href="#i-fermer"/></svg></button></li>
+      <li class="ligne-saisie vide" data-role="ligne-joueur"><span class="pastille petite" style="--j:var(--j8)">?</span><input class="saisie" type="text" maxlength="16" autocomplete="off" aria-label="Prénom du joueur 6" placeholder="Joueur 6" value=""><button class="btn-retirer" type="button" aria-label="Retirer le joueur 6"><svg><use href="#i-fermer"/></svg></button></li>
+    </ul>
+    <button class="btn btn-ajouter" id="btn-ajouter-joueur" type="button"><svg><use href="#i-plus"/></svg> Ajouter un joueur</button>
+  </div>
+
+  <div class="plateau" id="local-reglages">
+    <div class="tete-liste"><h2>Réglages</h2></div>
+    <div class="reglage">
+      <div class="lib"><strong id="lib-local-undercover">Undercover</strong><small>Joueurs avec un mot proche</small></div>
+      <div class="pas" id="local-reglage-undercover" role="group" aria-labelledby="lib-local-undercover">
+        <button type="button" id="local-undercover-moins" aria-label="Un Undercover de moins">−</button>
+        <span class="valeur" id="local-undercover-valeur" aria-live="polite">1</span>
+        <button type="button" id="local-undercover-plus" aria-label="Un Undercover de plus">+</button>
+      </div>
+    </div>
+    <div class="reglage">
+      <div class="lib"><strong id="lib-local-mrwhite">Mr. White</strong><small>Un joueur sans aucun mot</small></div>
+      <label class="interrupteur"><input type="checkbox" role="switch" id="local-reglage-mrwhite" checked aria-labelledby="lib-local-mrwhite"><span class="rail"></span><span class="bouton"></span></label>
+    </div>
+    <div class="reglage-col">
+      <strong style="font:700 1rem/1.2 var(--police)" id="lib-local-difficulte">Difficulté des mots</strong>
+      <div class="segments" id="local-reglage-difficulte" role="radiogroup" aria-labelledby="lib-local-difficulte">
+        <label><input type="radio" name="local-difficulte" value="facile"><span>Facile</span></label>
+        <label><input type="radio" name="local-difficulte" value="moyen" checked><span>Moyen</span></label>
+        <label><input type="radio" name="local-difficulte" value="difficile"><span>Difficile</span></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="bas">
+    <p class="raison" id="raison-distribuer" data-role="raison-distribuer">Il manque le prénom du joueur 6.</p>
+    <button class="btn btn-action" id="btn-distribuer" type="button" disabled>Distribuer les mots</button>
+    <p class="note-lancer" id="local-resume-roles">4 Civils · 1 Undercover · 1 Mr. White</p>
+  </div>
+</section>
+
+<!-- ============================================================ U2. PASSEZ LE TÉLÉPHONE -->
+<section class="ecran contexte-mot" id="ecran-local-passe" aria-labelledby="titre-local-passe">
+  <div class="barre">
+    <span class="titre-barre"><span class="c-mot">Distribution des mots</span><span class="c-revoir">Revoir son mot</span><span class="c-mrwhite">Dernière chance</span></span>
+    <div class="droite"><span class="puce c-mot" data-role="progression">Joueur 3 sur 6</span></div>
+  </div>
+  <div class="passe">
+    <p class="vers" id="titre-local-passe">Passez le téléphone à</p>
+    <span class="pastille grande" style="--j:var(--j6)" data-role="pastille-passe">M</span>
+    <p class="prenom-geant" data-role="nom-passe">Maëlle</p>
+  </div>
+  <div class="consigne-secret">
+    <svg aria-hidden="true"><use href="#i-oeil"/></svg>
+    <p><strong><span class="c-mot">Les autres détournent les yeux</span><span class="c-revoir">Les autres détournent les yeux</span><span class="c-mrwhite">À <span data-role="nom-passe">Maëlle</span> de jouer</span></strong><span class="c-mot">Seule la personne nommée regarde l'écran.</span><span class="c-revoir">Seule la personne nommée regarde son mot, puis le téléphone revient au milieu.</span><span class="c-mrwhite">Mr. White tape sa réponse sur le téléphone. Un seul essai.</span></p>
+  </div>
+  <div class="bas">
+    <button class="btn btn-action masque-si-arret" id="btn-cest-moi" type="button"><span>C'est moi, <span data-role="nom-passe">Maëlle</span></span></button>
+    <button class="btn btn-lien btn-arreter masque-si-arret" type="button">Arrêter la partie</button>
+    <div class="confirmer-arret" role="group" aria-label="Arrêter la partie ?">
+      <p><strong>Arrêter la partie ?</strong>La partie en cours sera perdue.</p>
+      <div class="deux-boutons">
+        <button class="btn btn-second btn-arret-oui" type="button">Arrêter</button>
+        <button class="btn btn-action btn-arret-non" type="button">Continuer</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ U3. VOTRE MOT (un joueur à la fois) -->
+<section class="ecran" id="ecran-local-mot" aria-labelledby="titre-local-mot">
+  <div class="barre">
+    <span class="titre-barre" id="titre-local-mot"><span data-role="nom-mot">Maëlle</span>, votre mot</span>
+    <div class="droite"><span class="puce" data-role="progression">3 sur 6</span></div>
+  </div>
+  <div class="geste">
+    <svg aria-hidden="true"><use href="#i-main"/></svg>
+    <p><strong>Maintenez la carte appuyée</strong> pour voir votre mot. Relâchez : il se cache.</p>
+  </div>
+  <div class="scene-carte">
+    <button class="carte-mot" id="carte-mot-local" type="button" aria-describedby="consigne-carte-local" data-role="carte-mot">
+      <span class="interieur">
+        <span class="face dos" aria-hidden="true">
+          <span class="monogramme">L</span>
+          <span class="consigne-dos" id="consigne-carte-local">Maintenir pour voir</span>
+        </span>
+        <span class="face recto">
+          <span class="texte-mot">
+            <span class="etiquette">Votre mot</span>
+            <span class="mot-geant" data-role="mot">Manne</span>
+            <span class="filet-mot"></span>
+          </span>
+          <span class="texte-sans-mot">
+            <span class="vide">Vous n'avez pas de mot</span>
+            <p>Écoutez les indices des autres et fondez-vous dans le groupe.</p>
+          </span>
+        </span>
+      </span>
+    </button>
+  </div>
+  <div class="bas">
+    <button class="btn btn-action" id="btn-mot-retenu" type="button" disabled>C'est retenu</button>
+    <p class="note-lancer">Le mot est caché. Le téléphone passe ensuite au joueur suivant.</p>
+  </div>
+</section>
+
+<!-- ============================================================ U4. TOUR D'INDICES, TÉLÉPHONE POSÉ -->
+<section class="ecran" id="ecran-local-indices" aria-labelledby="titre-local-indices">
+  <div class="barre">
+    <span class="titre-barre" id="titre-local-indices"><span data-role="numero-tour">Tour 1</span> · Indices</span>
+    <div class="droite"><span class="puce" data-role="restants">6 en jeu</span></div>
+  </div>
+  <div class="geste masque-si-arret">
+    <svg aria-hidden="true"><use href="#i-tel"/></svg>
+    <p><strong>Posez le téléphone au milieu.</strong> Chacun donne son indice à voix haute, dans cet ordre.</p>
+  </div>
+  <div>
+    <div class="etiquette" style="margin-bottom:10px">Ordre de parole</div>
+    <ol class="ordre" id="local-ordre-parole">
+      <li class="ordre-joueur a-parle"><span class="rang">1</span><span class="pastille" style="--j:var(--j4)">G</span><span class="coche"><svg><use href="#i-coche"/></svg></span><span class="nom">Gabriel</span></li>
+      <li class="ordre-joueur a-parle"><span class="rang">2</span><span class="pastille" style="--j:var(--j1)">S</span><span class="coche"><svg><use href="#i-coche"/></svg></span><span class="nom">Sarah</span></li>
+      <li class="ordre-joueur parle-maintenant" aria-current="true"><span class="rang">3</span><span class="pastille" style="--j:var(--j6)">M</span><span class="coche"><svg><use href="#i-coche"/></svg></span><span class="nom">Maëlle</span></li>
+      <li class="ordre-joueur"><span class="rang">4</span><span class="pastille" style="--j:var(--j5)">I</span><span class="coche"><svg><use href="#i-coche"/></svg></span><span class="nom">Inès</span></li>
+      <li class="ordre-joueur"><span class="rang">5</span><span class="pastille" style="--j:var(--j8)">T</span><span class="coche"><svg><use href="#i-coche"/></svg></span><span class="nom">Timothée</span></li>
+      <li class="ordre-joueur"><span class="rang">6</span><span class="pastille" style="--j:var(--j3)">N</span><span class="coche"><svg><use href="#i-coche"/></svg></span><span class="nom">Noah</span></li>
+    </ol>
+  </div>
+  <div class="plateau projecteur" aria-live="polite">
+    <span class="halo" aria-hidden="true"></span>
+    <span class="pastille moyenne" style="--j:var(--j6)" data-role="pastille-parleur">M</span>
+    <p class="qui">C'est à <span data-role="nom-parleur">Maëlle</span></p>
+    <p>Un seul mot ou une courte phrase, à voix haute.</p>
+  </div>
+  <div class="bas">
+    <button class="btn btn-action masque-si-arret" id="btn-local-suivant" type="button"><svg><use href="#i-coche"/></svg> <span class="t-suivant">Indice donné : au suivant</span><span class="t-voter">Tout le monde a parlé : voter</span></button>
+    <div class="deux-boutons masque-si-arret">
+      <button class="btn btn-lien" id="btn-local-revoir" type="button">Revoir un mot</button>
+      <button class="btn btn-lien btn-arreter" type="button">Arrêter la partie</button>
+    </div>
+    <div class="confirmer-arret" role="group" aria-label="Arrêter la partie ?">
+      <p><strong>Arrêter la partie ?</strong>La partie en cours sera perdue.</p>
+      <div class="deux-boutons">
+        <button class="btn btn-second btn-arret-oui" type="button">Arrêter</button>
+        <button class="btn btn-action btn-arret-non" type="button">Continuer</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ U5. REVOIR SON MOT -->
+<section class="ecran" id="ecran-local-revoir" aria-labelledby="titre-local-revoir">
+  <div class="barre">
+    <button class="btn-rond" id="btn-revoir-annuler" type="button" aria-label="Retour au tour d'indices"><svg><use href="#i-retour"/></svg></button>
+    <span class="titre-barre">Revoir son mot</span>
+  </div>
+  <div>
+    <h2 class="h-ecran" id="titre-local-revoir">Qui veut revoir son mot ?</h2>
+    <p class="sous">Touchez votre prénom. Le téléphone vous montrera votre mot, puis reviendra au tour d'indices.</p>
+  </div>
+  <div class="grille-vote" id="local-grille-revoir">
+    <button class="choix-vote" type="button"><span class="pastille" style="--j:var(--j4)">G</span><span class="nom">Gabriel</span></button>
+    <button class="choix-vote" type="button"><span class="pastille" style="--j:var(--j1)">S</span><span class="nom">Sarah</span></button>
+    <button class="choix-vote" type="button"><span class="pastille" style="--j:var(--j6)">M</span><span class="nom">Maëlle</span></button>
+    <button class="choix-vote" type="button"><span class="pastille" style="--j:var(--j5)">I</span><span class="nom">Inès</span></button>
+    <button class="choix-vote" type="button"><span class="pastille" style="--j:var(--j8)">T</span><span class="nom">Timothée</span></button>
+    <button class="choix-vote" type="button"><span class="pastille" style="--j:var(--j3)">N</span><span class="nom">Noah</span></button>
+  </div>
+</section>
+
+<!-- ============================================================ U6. VOTE À VOIX HAUTE -->
+<section class="ecran" id="ecran-local-vote" aria-labelledby="titre-local-vote">
+  <div class="barre"><span class="titre-barre"><span data-role="numero-tour">Tour 1</span> · Vote</span></div>
+  <div>
+    <h2 class="h-ecran" id="titre-local-vote">Votez à voix haute</h2>
+  </div>
+  <ol class="etapes-vote">
+    <li><span class="n">1</span><span>À trois, chacun montre du doigt l'intrus.</span></li>
+    <li><span class="n">2</span><span>Touchez le joueur le plus désigné.</span></li>
+  </ol>
+  <div class="grille-vote" id="local-grille-vote" role="radiogroup" aria-labelledby="titre-local-vote">
+    <button class="choix-vote" type="button" role="radio" aria-checked="false"><span class="marque"><svg><use href="#i-coche"/></svg></span><span class="pastille" style="--j:var(--j4)">G</span><span class="nom">Gabriel</span></button>
+    <button class="choix-vote selectionne" type="button" role="radio" aria-checked="true"><span class="marque"><svg><use href="#i-coche"/></svg></span><span class="pastille" style="--j:var(--j1)">S</span><span class="nom">Sarah</span></button>
+    <button class="choix-vote" type="button" role="radio" aria-checked="false"><span class="marque"><svg><use href="#i-coche"/></svg></span><span class="pastille" style="--j:var(--j6)">M</span><span class="nom">Maëlle</span></button>
+    <button class="choix-vote" type="button" role="radio" aria-checked="false"><span class="marque"><svg><use href="#i-coche"/></svg></span><span class="pastille" style="--j:var(--j5)">I</span><span class="nom">Inès</span></button>
+    <button class="choix-vote" type="button" role="radio" aria-checked="false"><span class="marque"><svg><use href="#i-coche"/></svg></span><span class="pastille" style="--j:var(--j8)">T</span><span class="nom">Timothée</span></button>
+    <button class="choix-vote" type="button" role="radio" aria-checked="false"><span class="marque"><svg><use href="#i-coche"/></svg></span><span class="pastille" style="--j:var(--j3)">N</span><span class="nom">Noah</span></button>
+  </div>
+  <p class="note-egalite">Égalité ? Les joueurs concernés redonnent un indice, puis la table revote.</p>
+  <div class="bas">
+    <button class="btn btn-action" id="btn-eliminer" type="button"><span>Révéler le rôle de <span data-role="nom-choisi">Sarah</span></span></button>
   </div>
 </section>
 
@@ -1294,6 +1608,16 @@ body > #bandeau-connexion.visible{pointer-events:auto}
     etat.version++;
   }
 
+  /* Mode « un seul téléphone » : la table vote à voix haute, puis désigne le plus voté.
+     Pas de dépouillement : l'égalité se règle à la table avant de toucher le téléphone. */
+  function eliminerDesigne(etat, cle) {
+    if (etat.phase !== 'vote') return { ok: false };
+    if (!enJeu(etat).some(j => j.cle === cle)) return { ok: false };
+    etat.votes = {}; etat.candidats = null; etat.resultatVote = {}; etat.tirageAuSort = false;
+    eliminer(etat, cle);
+    return { ok: true };
+  }
+
   function verifierFin(etat) {
     const vivants = enJeu(etat);
     const intrus = vivants.filter(j => j.role !== 'civil').length;
@@ -1384,7 +1708,7 @@ body > #bandeau-connexion.visible{pointer-events:auto}
     };
   }
 
-  const Logique = { nouvelEtat, ajouterJoueur, retirerJoueur, regler, bornerReglages, lancer, motVu, indiceDonne, voter, reprendreApresEgalite, suiteElimination, devinerMrWhite, continuer, rejouer, vueDe, normaliser, verifierFin, devinetteJuste, MIN_JOUEURS, MAX_JOUEURS };
+  const Logique = { nouvelEtat, ajouterJoueur, retirerJoueur, regler, bornerReglages, lancer, motVu, indiceDonne, voter, eliminerDesigne, reprendreApresEgalite, suiteElimination, devinerMrWhite, continuer, rejouer, vueDe, normaliser, verifierFin, devinetteJuste, MIN_JOUEURS, MAX_JOUEURS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logique;
   else racine.Logique = Logique;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -1595,7 +1919,7 @@ body > #bandeau-connexion.visible{pointer-events:auto}
   }
   /* Les sons collectifs ne jouent que chez l'hôte (écho entre téléphones : exigence de Milo). */
   function jouerCollectif(n, delai) { if (vue && vue.moi && vue.moi.hote) jouer(n, delai); }
-  const SONS_PROPRES = ['btn-confirmer-vote', 'btn-indice-donne'];
+  const SONS_PROPRES = ['btn-confirmer-vote', 'btn-indice-donne', 'btn-local-suivant', 'btn-eliminer'];
   document.addEventListener('pointerup', e => {
     const b = e.target.closest('.btn, .btn-rond, .pas button, .choix-vote');
     if (b && !b.disabled && !SONS_PROPRES.includes(b.id)) jouer('clic');
@@ -1606,7 +1930,8 @@ body > #bandeau-connexion.visible{pointer-events:auto}
   function montrer(nom) {
     const id = 'ecran-' + nom;
     if (ecranActuel === id) return;
-    $$('.ecran').forEach(s => { s.hidden = s.id !== id; s.classList.remove('entre'); });
+    if (ecranActuel === 'ecran-local-mot') cacherMotLocal(); /* secret : la carte se referme avant tout changement d'écran */
+    $$('.ecran').forEach(s => { s.hidden = s.id !== id; s.classList.remove('entre', 'arret-demande'); });
     const s = document.getElementById(id);
     if (!reduit) { void s.offsetWidth; s.classList.add('entre'); }
     ecranActuel = id;
@@ -1629,6 +1954,7 @@ body > #bandeau-connexion.visible{pointer-events:auto}
   let minuteurElim = null, minuteurMrWhite = null;
   let ecranAvantRegles = 'accueil';
   let erreurAffichee = false;
+  let local = null;        // partie « un seul téléphone » en cours (état complet, dans la page, sans réseau)
 
   /* ---------------- Accueil, formulaire, règles ---------------- */
   $('#btn-creer').addEventListener('click', () => ouvrirFormulaire('creer'));
@@ -1688,8 +2014,8 @@ body > #bandeau-connexion.visible{pointer-events:auto}
     session = new window.Reseau.Invite(Object.assign(rappels(), { prenom, code, cle }));
   }
   function fermerSession() { if (session) { try { session.quitter(); } catch (e) { } } session = null; vue = null; prec = null; }
-  function agir(m) { if (session) session.agir(m); }
-  function quitter() { fermerSession(); window.Reseau.oublier(); $('#bandeau-connexion').classList.remove('visible'); montrer('accueil'); }
+  function agir(m) { if (local) agirLocal(m); else if (session) session.agir(m); }
+  function quitter() { if (local) { quitterLocal(); return; } fermerSession(); window.Reseau.oublier(); $('#bandeau-connexion').classList.remove('visible'); montrer('accueil'); }
 
   function montrerErreur(code) {
     texte('#btn-entrer', modeFormulaire === 'creer' ? 'Créer la partie' : 'Entrer dans la partie');
@@ -1840,8 +2166,8 @@ body > #bandeau-connexion.visible{pointer-events:auto}
     if (monTour && !(prec && prec.phase === 'indices' && prec.quiParle === moi.cle)) jouer('ton-tour');
     const parleur = joueurDe(vue.quiParle);
     if (parleur) {
-      pastille($('[data-role="pastille-parleur"]'), parleur);
-      texte('[data-role="nom-parleur"]', parleur.prenom);
+      pastille($('#ecran-tour [data-role="pastille-parleur"]'), parleur);
+      texte('#ecran-tour [data-role="nom-parleur"]', parleur.prenom);
       const monRang = vue.ordre.indexOf(moi.cle);
       const sous = $('#parleur-actuel p:last-of-type');
       if (moi.elimine) sous.textContent = 'Écoutez son indice. Vous êtes hors jeu : vous suivez la partie sans parler.';
@@ -1882,8 +2208,8 @@ body > #bandeau-connexion.visible{pointer-events:auto}
       b.addEventListener('click', () => {
         if (b.disabled || vue.monVote) return;
         choixVote = j.cle;
-        $$('.choix-vote').forEach(x => { x.classList.toggle('selectionne', x === b); x.setAttribute('aria-checked', x === b ? 'true' : 'false'); });
-        texte('[data-role="nom-choisi"]', j.prenom);
+        $$('#ecran-vote .choix-vote').forEach(x => { x.classList.toggle('selectionne', x === b); x.setAttribute('aria-checked', x === b ? 'true' : 'false'); });
+        texte('#choix-resume [data-role="nom-choisi"]', j.prenom);
         $('#choix-resume').hidden = false;
       });
       grille.append(b);
@@ -1896,7 +2222,7 @@ body > #bandeau-connexion.visible{pointer-events:auto}
     if (prec && prec.phase === 'vote' && vue.nbVotes > prec.nbVotes && !aVote) jouer('vote');
     const choisi = joueurDe(choixVote);
     $('#choix-resume').hidden = !choisi || moi.elimine;
-    if (choisi) texte('[data-role="nom-choisi"]', choisi.prenom);
+    if (choisi) texte('#choix-resume [data-role="nom-choisi"]', choisi.prenom);
     $('#btn-confirmer-vote').hidden = aVote || moi.elimine;
     texte('#titre-vote', moi.elimine ? 'Les autres votent' : 'Qui est l\'intrus ?');
     texte('#ecran-vote .sous', moi.elimine ? 'Vous êtes hors jeu : vous suivez le vote sans voter.' : vue.candidats ? 'Revote entre les joueurs à égalité. Touchez un joueur, puis confirmez.' : 'Touchez un joueur, puis confirmez. Les votes restent secrets jusqu\'au résultat.');
@@ -1937,9 +2263,9 @@ body > #bandeau-connexion.visible{pointer-events:auto}
 
   /* ---------------- Élimination ---------------- */
   const TEXTES_ROLES = {
-    civil: { c: 'role-civil', n: 'Civil', d: 'Il avait le même mot que les Civils.', s: 'Aïe, un innocent est tombé.' },
-    undercover: { c: 'role-undercover', n: 'Undercover', d: 'Son mot était différent de celui des Civils.', s: 'Bien joué : un intrus de moins.' },
-    mrwhite: { c: 'role-mrwhite', n: 'Mr. White', d: 'Il n\'avait pas de mot.', s: 'Il peut encore gagner : il tente de deviner le mot des Civils.' }
+    civil: { c: 'role-civil', n: 'Civil', d: 'Même mot que les Civils.', s: 'Aïe : c\'était un Civil.' },
+    undercover: { c: 'role-undercover', n: 'Undercover', d: 'Un mot différent de celui des Civils.', s: 'Bien joué : un intrus de moins.' },
+    mrwhite: { c: 'role-mrwhite', n: 'Mr. White', d: 'Pas de mot du tout.', s: 'Dernière chance : deviner le mot des Civils.' }
   };
   const TEXTES_SOI = {
     civil: { d: 'Vous aviez le même mot que les Civils.', s: 'Vous suivez la suite en spectateur.' },
@@ -1989,7 +2315,7 @@ body > #bandeau-connexion.visible{pointer-events:auto}
   function rendreMrWhite() {
     const moi = vue.moi;
     const j = joueurDe(vue.dernierElimine);
-    const devineur = moi.cle === vue.dernierElimine;
+    const devineur = !!local || moi.cle === vue.dernierElimine; /* un seul téléphone : le téléphone lui a été passé */
     $('#ecran-mrwhite').classList.toggle('est-devineur', devineur && !vue.devinette);
     if (!prec || prec.phase !== 'mrwhite') { $('#champ-devine').value = ''; }
     if (j) { pastille($('#attente-devine .pastille'), j); texte('#attente-devine strong', j.prenom + ' tente de deviner…'); }
@@ -2065,6 +2391,381 @@ body > #bandeau-connexion.visible{pointer-events:auto}
     }
   }
 
+  /* =====================================================================
+   * MODE « UN SEUL TÉLÉPHONE » (maquette de Léa, 26/11/2026)
+   * Tout l'état vit dans la page ; les règles viennent de logique.js.
+   * Les écrans partagés (élimination, Mr. White, fin) reçoivent une vue
+   * « table » : personne n'est « moi », et cet appareil joue tous les sons.
+   * ===================================================================== */
+  const L = window.Logique;
+  const MAX_LOCAL = L.MAX_JOUEURS;
+  let nomsLocaux = ['', '', '', ''];
+  let reglagesLocaux = { nbUndercover: 1, mrWhite: true, difficulte: 'moyen' };
+  let pairesJoueesLocales = [];
+  let minuteurPasse = null;
+  const carteLocale = $('#carte-mot-local');
+  const motLocal = $('#ecran-local-mot [data-role="mot"]');
+
+  function choisirMode() {
+    const un = $('#mode-un').checked;
+    document.body.classList.toggle('un-telephone', un);
+  }
+  $$('input[name="mode-jeu"]').forEach(r => r.addEventListener('change', choisirMode));
+  function remettreModeParDefaut() {
+    $('#mode-plusieurs').checked = true; $('#mode-un').checked = false;
+    document.body.classList.remove('un-telephone');
+  }
+
+  /* ---------- U1 : qui joue ? ---------- */
+  $('#btn-local-commencer').addEventListener('click', () => { fermerSession(); ouvrirLocalJoueurs(); });
+  $('#btn-local-retour').addEventListener('click', () => { lireNomsSaisis(); montrer('accueil'); });
+  $('#btn-ajouter-joueur').addEventListener('click', () => {
+    lireNomsSaisis();
+    if (nomsLocaux.length >= MAX_LOCAL) return;
+    nomsLocaux.push('');
+    rendreLocalJoueurs();
+    const champs = $$('#local-liste-joueurs .saisie');
+    champs[champs.length - 1].focus();
+  });
+  $('#local-undercover-moins').addEventListener('click', () => reglerLocal({ nbUndercover: reglagesEffectifsLocaux().nbUndercover - 1 }));
+  $('#local-undercover-plus').addEventListener('click', () => reglerLocal({ nbUndercover: reglagesEffectifsLocaux().nbUndercover + 1 }));
+  $('#local-reglage-mrwhite').addEventListener('change', e => reglerLocal({ mrWhite: e.target.checked }));
+  $$('#local-reglage-difficulte input').forEach(r => r.addEventListener('change', e => reglerLocal({ difficulte: e.target.value })));
+  $('#btn-distribuer').addEventListener('click', distribuer);
+
+  function ouvrirLocalJoueurs() {
+    local = null;
+    rendreLocalJoueurs();
+    montrer('local-joueurs');
+  }
+  function lireNomsSaisis() {
+    const champs = $$('#local-liste-joueurs .saisie');
+    if (champs.length) nomsLocaux = champs.map(c => c.value);
+  }
+  /* Réglages tels qu'ils s'appliqueront avec ce nombre de joueurs : même bornage que la partie à plusieurs. */
+  function reglagesEffectifsLocaux() {
+    return L.bornerReglages({ joueurs: new Array(nomsLocaux.length), reglages: Object.assign({}, reglagesLocaux) });
+  }
+  function reglerLocal(changement) {
+    lireNomsSaisis();
+    reglagesLocaux = Object.assign(reglagesEffectifsLocaux(), changement);
+    reglagesLocaux.nbUndercover = Math.max(1, Math.min(3, reglagesLocaux.nbUndercover));
+    rendreReglagesLocaux();
+  }
+  function cleNom(n) { return String(n || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  function raisonRefus() {
+    if (nomsLocaux.length < L.MIN_JOUEURS) return 'Il faut au moins ' + L.MIN_JOUEURS + ' joueurs.';
+    const vide = nomsLocaux.findIndex(n => !n.trim());
+    if (vide >= 0) return 'Il manque le prénom du joueur ' + (vide + 1) + '.';
+    const vus = {};
+    for (const n of nomsLocaux) { const k = cleNom(n); if (vus[k]) return 'Deux joueurs s\'appellent ' + n.trim() + '.'; vus[k] = true; }
+    return '';
+  }
+  function rendreLocalJoueurs() {
+    const ul = $('#local-liste-joueurs'); ul.innerHTML = '';
+    nomsLocaux.forEach((nom, i) => {
+      const li = document.createElement('li');
+      li.className = 'ligne-saisie'; li.dataset.role = 'ligne-joueur';
+      li.innerHTML = '<span class="pastille petite"></span><input class="saisie" type="text" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false"><button class="btn-retirer" type="button"><svg><use href="#i-fermer"/></svg></button>';
+      const p = li.querySelector('.pastille');
+      const champ = li.querySelector('.saisie');
+      const retirer = li.querySelector('.btn-retirer');
+      champ.value = nom;
+      champ.placeholder = 'Joueur ' + (i + 1);
+      champ.setAttribute('aria-label', 'Prénom du joueur ' + (i + 1));
+      const maj = () => {
+        const v = champ.value.trim();
+        li.classList.toggle('vide', !v);
+        pastille(p, { couleur: (i % 10) + 1, prenom: v || '?' });
+        retirer.setAttribute('aria-label', v ? 'Retirer ' + v : 'Retirer le joueur ' + (i + 1));
+      };
+      maj();
+      champ.addEventListener('input', () => { maj(); nomsLocaux[i] = champ.value; rendreEtatDistribution(); });
+      champ.addEventListener('keydown', e => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        const suivant = $$('#local-liste-joueurs .saisie')[i + 1];
+        if (suivant) suivant.focus(); else if (!$('#btn-ajouter-joueur').disabled) $('#btn-ajouter-joueur').click(); else champ.blur();
+      });
+      retirer.addEventListener('click', () => {
+        lireNomsSaisis();
+        nomsLocaux.splice(i, 1);
+        if (!nomsLocaux.length) nomsLocaux.push('');
+        rendreLocalJoueurs();
+      });
+      ul.append(li);
+    });
+    rendreReglagesLocaux();
+  }
+  function rendreEtatDistribution() {
+    const n = nomsLocaux.length;
+    texte('#local-nb-joueurs', pluriel(n, 'joueur') + ' sur ' + MAX_LOCAL);
+    $('#btn-ajouter-joueur').disabled = n >= MAX_LOCAL;
+    const raison = raisonRefus();
+    const r = $('#raison-distribuer');
+    r.textContent = raison; r.hidden = !raison;
+    $('#btn-distribuer').disabled = !!raison;
+  }
+  function rendreReglagesLocaux() {
+    const n = nomsLocaux.length;
+    const r = reglagesEffectifsLocaux();
+    texte('#local-undercover-valeur', String(r.nbUndercover));
+    $('#local-reglage-mrwhite').checked = r.mrWhite;
+    $$('#local-reglage-difficulte input').forEach(i => { i.checked = i.value === r.difficulte; });
+    const intrus = r.nbUndercover + (r.mrWhite ? 1 : 0);
+    const maxIntrus = Math.max(1, Math.floor((n - 1) / 2));
+    $('#local-undercover-plus').disabled = r.nbUndercover >= 3 || intrus >= maxIntrus;
+    $('#local-undercover-moins').disabled = r.nbUndercover <= 1;
+    const mwPossible = r.mrWhite || r.nbUndercover + 1 <= maxIntrus;
+    $('#local-reglage-mrwhite').disabled = !mwPossible;
+    texte('#lib-local-mrwhite + small', mwPossible ? 'Un joueur sans aucun mot' : 'À partir de ' + (2 * r.nbUndercover + 3) + ' joueurs');
+    texte('#local-resume-roles', n >= L.MIN_JOUEURS
+      ? pluriel(n - intrus, 'Civil') + ' · ' + r.nbUndercover + ' Undercover' + (r.mrWhite ? ' · 1 Mr. White' : '')
+      : 'De 3 à 12 joueurs, sur ce seul téléphone.');
+    rendreEtatDistribution();
+  }
+
+  /* ---------- Lancement d'une partie locale ---------- */
+  function distribuer() {
+    lireNomsSaisis();
+    if (raisonRefus()) { rendreEtatDistribution(); secouer($('#btn-distribuer')); return; }
+    const etat = L.nouvelEtat();
+    nomsLocaux.forEach((n, i) => L.ajouterJoueur(etat, 'l' + i, n.trim()));
+    L.regler(etat, reglagesLocaux);
+    lancerLocal(etat);
+  }
+  function lancerLocal(etat) {
+    etat.pairesJouees = pairesJoueesLocales;
+    const res = L.lancer(etat, window.PAIRES, Math.random);
+    if (!res.ok) { ouvrirLocalJoueurs(); return; }
+    pairesJoueesLocales = etat.pairesJouees;
+    local = { etat, distrib: 0, revoir: null, dernierSonTour: null };
+    vue = null; prec = null;
+    passerA(etat.joueurs[0].cle, 'mot');
+  }
+
+  /* Vue « table » pour les écrans partagés : personne n'est « moi », cet appareil est l'hôte des sons. */
+  function vueLocale() {
+    const v = L.vueDe(local.etat, null);
+    v.moi = { cle: null, prenom: '', couleur: 1, hote: true, elimine: false, mot: null, sansMot: false, role: null };
+    v.code = '';
+    return v;
+  }
+  function majVueLocale() { prec = vue; vue = vueLocale(); return vue; }
+
+  /* ---------- U2 : passez le téléphone ---------- */
+  function passerA(cle, contexte) {
+    const j = local.etat.joueurs.find(x => x.cle === cle);
+    local.passeA = cle; local.contexte = contexte;
+    const s = $('#ecran-local-passe');
+    s.classList.remove('contexte-mot', 'contexte-revoir', 'contexte-mrwhite');
+    s.classList.add('contexte-' + contexte);
+    pastille($('#ecran-local-passe [data-role="pastille-passe"]'), j);
+    $$('#ecran-local-passe [data-role="nom-passe"]').forEach(el => { el.textContent = j.prenom; });
+    const n = local.etat.joueurs.length;
+    texte('#ecran-local-passe [data-role="progression"]', 'Joueur ' + (local.distrib + 1) + ' sur ' + n);
+    /* Un double appui involontaire ne doit pas ouvrir la carte du joueur suivant : court délai de garde. */
+    const b = $('#btn-cest-moi'); b.disabled = true;
+    clearTimeout(minuteurPasse); minuteurPasse = setTimeout(() => { b.disabled = false; }, 450);
+    montrer('local-passe');
+  }
+  $('#btn-cest-moi').addEventListener('click', () => {
+    if (!local) return;
+    if (local.contexte === 'mrwhite') { ouvrirMrWhiteLocal(); return; }
+    ouvrirMotLocal(local.passeA);
+  });
+
+  /* ---------- U3 : votre mot ---------- */
+  let carteLocaleVue = false;
+  maintien(carteLocale, () => {
+    if (!local || ecranActuel !== 'ecran-local-mot') return;
+    carteLocale.classList.add('retournee');
+    if (!carteLocaleVue) { carteLocaleVue = true; jouer('revelation-mot'); }
+    $('#btn-mot-retenu').disabled = false;
+  }, () => carteLocale.classList.remove('retournee'));
+  function ouvrirMotLocal(cle) {
+    const j = local.etat.joueurs.find(x => x.cle === cle);
+    cacherMotLocal();
+    carteLocaleVue = false;
+    texte('#ecran-local-mot [data-role="nom-mot"]', j.prenom);
+    texte('#ecran-local-mot [data-role="progression"]', local.contexte === 'mot' ? (local.distrib + 1) + ' sur ' + local.etat.joueurs.length : 'Revoir');
+    texte('#ecran-local-mot .bas .note-lancer', local.contexte === 'mot'
+      ? (local.distrib + 1 < local.etat.joueurs.length ? 'Le mot est caché. Le téléphone passe ensuite au joueur suivant.' : 'Le mot est caché. Le téléphone revient ensuite au milieu.')
+      : 'Le mot est caché. Le téléphone revient ensuite au milieu.');
+    $('#btn-mot-retenu').disabled = true;
+    /* Le mot n'est écrit dans la page qu'ici, à l'ouverture de l'écran de CE joueur. */
+    const sansMot = j.role === 'mrwhite';
+    carteLocale.classList.toggle('sans-mot', sansMot);
+    poserMot(motLocal, { sansMot, mot: j.mot });
+    montrer('local-mot');
+  }
+  function cacherMotLocal() {
+    carteLocale.classList.remove('retournee');
+    carteLocale.classList.remove('sans-mot');
+    motLocal.textContent = '';
+    motLocal.classList.remove('long');
+  }
+  $('#btn-mot-retenu').addEventListener('click', () => {
+    if (!local) return;
+    const cle = local.passeA;
+    cacherMotLocal();
+    if (local.contexte === 'revoir') { rendreIndicesLocal(); montrer('local-indices'); return; }
+    L.motVu(local.etat, cle, Math.random);
+    local.distrib++;
+    if (local.etat.phase === 'indices') { rendreIndicesLocal(); montrer('local-indices'); }
+    else passerA(local.etat.joueurs[local.distrib].cle, 'mot');
+  });
+
+  /* ---------- U4 : tour d'indices, téléphone au milieu ---------- */
+  $('#btn-local-suivant').addEventListener('click', () => {
+    if (!local || local.etat.phase !== 'indices') return;
+    const e = local.etat;
+    L.indiceDonne(e, e.ordre[e.tour], Math.random);
+    if (e.phase === 'vote') { rendreVoteLocal(); montrer('local-vote'); }
+    else rendreIndicesLocal();
+  });
+  $('#btn-local-revoir').addEventListener('click', () => { if (local) { rendreRevoirLocal(); montrer('local-revoir'); } });
+  function rendreIndicesLocal() {
+    const e = local.etat;
+    const v = majVueLocale();
+    texte('#ecran-local-indices [data-role="numero-tour"]', 'Tour ' + e.manche);
+    texte('#ecran-local-indices [data-role="restants"]', e.joueurs.filter(j => !j.elimine).length + ' en jeu');
+    const ol = $('#local-ordre-parole'); ol.innerHTML = '';
+    e.ordre.forEach((cle, i) => {
+      const j = e.joueurs.find(x => x.cle === cle); if (!j) return;
+      const li = document.createElement('li');
+      li.className = 'ordre-joueur';
+      if (i < e.tour) li.classList.add('a-parle');
+      if (i === e.tour) { li.classList.add('parle-maintenant'); li.setAttribute('aria-current', 'true'); }
+      li.innerHTML = '<span class="rang">' + (i + 1) + '</span><span class="pastille"></span><span class="coche"><svg><use href="#i-coche"/></svg></span><span class="nom"></span>';
+      pastille(li.querySelector('.pastille'), j);
+      li.querySelector('.nom').textContent = j.prenom;
+      ol.append(li);
+    });
+    const parleur = e.joueurs.find(x => x.cle === v.quiParle);
+    if (parleur) {
+      pastille($('#ecran-local-indices [data-role="pastille-parleur"]'), parleur);
+      texte('#ecran-local-indices [data-role="nom-parleur"]', parleur.prenom);
+    }
+    $('#ecran-local-indices').classList.toggle('dernier-parleur', e.tour >= e.ordre.length - 1);
+    const cleSon = e.manche + ':' + e.ordre.join(',') + ':' + e.tour;
+    if (cleSon !== local.dernierSonTour) { local.dernierSonTour = cleSon; jouer('ton-tour'); }
+    requestAnimationFrame(() => {
+      const actif = ol.querySelector('.parle-maintenant');
+      if (actif && actif.scrollIntoView) actif.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduit ? 'auto' : 'smooth' });
+    });
+  }
+
+  /* ---------- U5 : revoir son mot ---------- */
+  $('#btn-revoir-annuler').addEventListener('click', () => { if (local) { rendreIndicesLocal(); montrer('local-indices'); } });
+  function rendreRevoirLocal() {
+    const grille = $('#local-grille-revoir'); grille.innerHTML = '';
+    local.etat.joueurs.filter(j => !j.elimine).forEach(j => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'choix-vote';
+      b.innerHTML = '<span class="pastille"></span><span class="nom"></span>';
+      pastille(b.querySelector('.pastille'), j);
+      b.querySelector('.nom').textContent = j.prenom;
+      b.addEventListener('click', () => passerA(j.cle, 'revoir'));
+      grille.append(b);
+    });
+  }
+
+  /* ---------- U6 : vote à voix haute ---------- */
+  let choixLocal = null;
+  $('#btn-eliminer').addEventListener('click', () => {
+    if (!local || !choixLocal) return;
+    if (!L.eliminerDesigne(local.etat, choixLocal).ok) return;
+    choixLocal = null;
+    majVueLocale();
+    rendreElimination(true);
+    montrer('elimination');
+  });
+  function rendreVoteLocal() {
+    const e = local.etat;
+    choixLocal = null;
+    texte('#ecran-local-vote [data-role="numero-tour"]', 'Tour ' + e.manche);
+    const grille = $('#local-grille-vote'); grille.innerHTML = '';
+    e.joueurs.filter(j => !j.elimine).forEach(j => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'choix-vote';
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
+      b.innerHTML = '<span class="marque"><svg><use href="#i-coche"/></svg></span><span class="pastille"></span><span class="nom"></span>';
+      pastille(b.querySelector('.pastille'), j);
+      b.querySelector('.nom').textContent = j.prenom;
+      b.addEventListener('click', () => {
+        choixLocal = j.cle;
+        $$('#local-grille-vote .choix-vote').forEach(x => { x.classList.toggle('selectionne', x === b); x.setAttribute('aria-checked', x === b ? 'true' : 'false'); });
+        etiquetteEliminer(j.prenom);
+      });
+      grille.append(b);
+    });
+    etiquetteEliminer(null);
+  }
+  /* Sans sélection, le bouton dit quoi faire ; avec, il nomme le joueur (maquette de Léa). */
+  function etiquetteEliminer(nom) {
+    const b = $('#btn-eliminer');
+    b.disabled = !nom;
+    b.innerHTML = '<span></span>';
+    if (nom) { b.firstChild.append('Révéler le rôle de '); const s = document.createElement('span'); s.dataset.role = 'nom-choisi'; s.textContent = nom; b.firstChild.append(s); }
+    else b.firstChild.textContent = 'Touchez le joueur désigné';
+  }
+
+  /* ---------- Arrêter la partie (U2 et U4) : confirmation dans l'écran ---------- */
+  ['#ecran-local-passe', '#ecran-local-indices'].forEach(sel => {
+    const ecran = $(sel);
+    ecran.querySelector('.btn-arreter').addEventListener('click', () => ecran.classList.add('arret-demande'));
+    ecran.querySelector('.btn-arret-non').addEventListener('click', () => ecran.classList.remove('arret-demande'));
+    ecran.querySelector('.btn-arret-oui').addEventListener('click', () => { ecran.classList.remove('arret-demande'); quitterLocal(); });
+  });
+
+  /* ---------- Élimination, Mr. White, fin : écrans partagés ---------- */
+  function ouvrirMrWhiteLocal() {
+    majVueLocale();
+    rendreMrWhite();
+    montrer('mrwhite');
+    jouer('role-mrwhite');
+    setTimeout(() => { if (ecranActuel === 'ecran-mrwhite') $('#champ-devine').focus(); }, 80);
+  }
+  function suiteLocale() {
+    const e = local.etat;
+    if (e.phase === 'indices') { rendreIndicesLocal(); montrer('local-indices'); }
+    else if (e.phase === 'fin') { majVueLocale(); rendreFin(true); montrer('fin'); }
+    else if (e.phase === 'mrwhite') {
+      if (e.devinette) { majVueLocale(); rendreMrWhite(); montrer('mrwhite'); }
+      else passerA(e.dernierElimine, 'mrwhite');
+    }
+  }
+  function agirLocal(m) {
+    const e = local.etat;
+    switch (m.a) {
+      case 'suiteElimination': L.suiteElimination(e, Math.random); suiteLocale(); break;
+      case 'deviner': L.devinerMrWhite(e, e.dernierElimine, m.mot, Math.random); suiteLocale(); break;
+      case 'continuer': if (e.phase === 'mrwhite') { L.continuer(e, Math.random); suiteLocale(); } break;
+      case 'rejouer': {
+        /* Mêmes joueurs, mêmes réglages, nouvelle paire et nouveaux rôles. */
+        L.rejouer(e);
+        lancerLocal(e);
+        break;
+      }
+    }
+  }
+  $('#btn-changer-joueurs').addEventListener('click', () => {
+    if (local) nomsLocaux = local.etat.joueurs.map(j => j.prenom);
+    quitterPartieLocale();
+    ouvrirLocalJoueurs();
+  });
+  function quitterPartieLocale() {
+    clearTimeout(minuteurMrWhite); clearTimeout(minuteurElim); clearTimeout(minuteurPasse);
+    cacherMotLocal();
+    local = null; vue = null; prec = null; choixLocal = null;
+  }
+  function quitterLocal() {
+    quitterPartieLocale();
+    remettreModeParDefaut();
+    montrer('accueil');
+  }
+
   /* ---------------- Démarrage ---------------- */
   function reprendre(s) {
     if (s.role === 'hote') demarrerHote(s.prenom, s);
@@ -2073,6 +2774,10 @@ body > #bandeau-connexion.visible{pointer-events:auto}
   /* Le bandeau de connexion doit pouvoir se poser sur tous les écrans. */
   document.body.append($('#bandeau-connexion'));
   $$('.ecran').forEach(s => { s.hidden = true; });
+  /* Le choix du mode n'est jamais mémorisé (le navigateur restaure parfois les boutons radio). */
+  remettreModeParDefaut();
+  window.addEventListener('pageshow', () => { if (!local && ecranActuel === 'ecran-accueil') remettreModeParDefaut(); });
+  cacherMotLocal(); /* aucun mot dans la page tant qu'aucun joueur n'a ouvert sa carte */
   const enCoursSession = window.Reseau.sessionEnCours();
   const codeUrl = (location.hash.match(/^#([A-Za-z]{4})$/) || [])[1];
   if (enCoursSession) { montrer('accueil'); reprendre(enCoursSession); }
