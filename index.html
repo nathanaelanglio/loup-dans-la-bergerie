@@ -2289,7 +2289,7 @@ body.un-telephone .multi-seulement{display:none!important}
     el.classList.remove('role-civil', 'role-undercover', 'role-mrwhite'); el.classList.add(r.c);
     texte('#texte-role', r.n); texte('#def-role', r.d);
     let suite = r.s;
-    if (j.role === 'mrwhite' && !j.connecte) suite = 'Il a quitté la partie : il ne peut pas deviner.';
+    if (j.role === 'mrwhite' && !j.connecte) suite = 'Hors ligne : pas d’essai pour deviner.';
     texte('#suite-elimination', suite);
     $('#btn-suite').hidden = !vue.moi.hote;
     noteHote('#ecran-elimination', 'passe à la suite.');
