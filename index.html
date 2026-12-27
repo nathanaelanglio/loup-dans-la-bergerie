@@ -1115,6 +1115,36 @@ body.un-telephone .multi-seulement{display:none!important}
     <span class="titre-barre" id="titre-regles">Règles du jeu</span>
     <div class="droite"><button class="btn-rond" id="btn-fermer-regles" type="button" aria-label="Fermer les règles"><svg><use href="#i-fermer"/></svg></button></div>
   </div>
+  <!--
+  BLOC VIDÉO DES RÈGLES, commun à Loup dans la bergerie, Babel et Chut !
+
+  OÙ LE POSER, dans <section id="ecran-regles"> :
+  - Loup et Babel : juste après la <div class="barre"> du titre, avant le premier « plateau regle ».
+  - Chut ! : À LA PLACE de l'image, donc remplacer toute la <div class="cadre-manche"> qui contient #image-regles.
+    Raison : l'image et la vidéo empilées repousseraient le texte des règles sous le premier écran.
+  Le texte des règles reste dessous, inchangé.
+
+  TAILLE : 212 px de large au plus, soit 377 px de haut (9:16), plafonnée à 52 % de la hauteur de l'écran.
+  À 375 x 812, le premier titre des règles reste donc visible sous la vidéo.
+  COULEURS : seulement les variables présentes dans les trois jeux (la carte crème, sa lèvre, le fond).
+  MOTEUR : mettre la vidéo en pause quand on ferme les règles :
+    document.querySelector('#ecran-regles video').pause()
+-->
+<style>
+.video-regles{margin:0;display:grid;justify-items:center}
+.video-regles video{
+  display:block;box-sizing:content-box;height:auto;
+  width:min(212px,calc(52vh*9/16));width:min(212px,calc(52svh*9/16));
+  aspect-ratio:9/16;object-fit:cover;
+  border:8px solid var(--carte);border-radius:26px;background:var(--fond);
+  box-shadow:0 6px 0 var(--carte-levre),var(--ombre)
+}
+.video-regles video:fullscreen{width:100%;height:100%;border:0;border-radius:0;object-fit:contain}
+</style>
+<figure class="video-regles">
+  <video controls playsinline preload="none" poster="video/regles.jpg" aria-label="Les règles du jeu en vidéo, moins d'une minute"><source src="video/regles.mp4" type="video/mp4"></video>
+</figure>
+
   <div class="regle plateau">
     <h3><span class="n">1</span>Trois rôles, secrets</h3>
     <ul class="roles-regle">
@@ -1930,6 +1960,7 @@ body.un-telephone .multi-seulement{display:none!important}
   function montrer(nom) {
     const id = 'ecran-' + nom;
     if (ecranActuel === id) return;
+    $$('video').forEach(v => v.pause()); /* la vidéo des règles se tait dès qu'on quitte l'écran */
     if (ecranActuel === 'ecran-local-mot') cacherMotLocal(); /* secret : la carte se referme avant tout changement d'écran */
     $$('.ecran').forEach(s => { s.hidden = s.id !== id; s.classList.remove('entre', 'arret-demande'); });
     const s = document.getElementById(id);
